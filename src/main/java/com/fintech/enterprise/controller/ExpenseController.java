@@ -6,6 +6,7 @@ import com.fintech.enterprise.service.ExpenseService;
 import com.fintech.enterprise.service.dto.ExpenseRequestDTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -88,8 +89,7 @@ public class ExpenseController {
     // --- Approval Workflow ---
 
     @PatchMapping("/{id}/approve")
-    // Role checks (e.g., using Spring Security annotations like @PreAuthorize)
-    // would be added here to ensure only Admin/Manager can approve.
+    @PreAuthorize("hasRole('ADMIN') or hasRole('MANAGER')")
     public ResponseEntity<Expense> approveExpense(@PathVariable Long id) {
         try {
             Expense approvedExpense = expenseService.approveExpense(id);
@@ -99,10 +99,12 @@ public class ExpenseController {
         }
     }
 
-    @PatchMapping("/{id}/deny/{reviewerId}")
-    public ResponseEntity<Expense> denyExpense(@PathVariable Long id, @PathVariable Long reviewerId) {
+    // The reviewer is always the logged-in user. The old path with an ID still works, but the ID is ignored.
+    @PatchMapping({"/{id}/deny", "/{id}/deny/{reviewerId}"})
+    @PreAuthorize("hasRole('ADMIN') or hasRole('MANAGER')")
+    public ResponseEntity<Expense> denyExpense(@PathVariable Long id) {
         try {
-            Expense deniedExpense = expenseService.denyExpense(id, reviewerId);
+            Expense deniedExpense = expenseService.denyExpense(id);
             return ResponseEntity.ok(deniedExpense);
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();

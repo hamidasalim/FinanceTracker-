@@ -32,8 +32,8 @@ public class AuthService {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    // Register a new user
-    public User register(String username, String password, Role role) {
+    // Public sign-up always creates an EMPLOYEE. Only an admin can change roles.
+    public User register(String username, String password) {
         if (userRepository.findByUsername(username).isPresent()) {
             throw new RuntimeException("Username already exists");
         }
@@ -41,7 +41,7 @@ public class AuthService {
         User user = User.builder()
                 .username(username)
                 .password(passwordEncoder.encode(password))
-                .role(role)
+                .role(Role.EMPLOYEE)
                 .build();
 
         return userRepository.save(user);

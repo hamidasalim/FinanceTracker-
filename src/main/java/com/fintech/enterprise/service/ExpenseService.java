@@ -29,5 +29,5 @@ public interface ExpenseService {
 
     // --- Approval Workflow ---
     Expense approveExpense(Long expenseId);
-    Expense denyExpense(Long expenseId, Long reviewerId);
+    Expense denyExpense(Long expenseId);
 }

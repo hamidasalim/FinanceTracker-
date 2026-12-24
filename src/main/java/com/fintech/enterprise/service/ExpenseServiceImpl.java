@@ -12,7 +12,9 @@ import com.fintech.enterprise.model.User;
 import com.fintech.enterprise.model.Department;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -92,8 +94,15 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     @Override
+    @Transactional
     public void deleteExpense(Long id) {
-        expenseRepository.deleteById(id);
+        expenseRepository.findById(id).ifPresent(expense -> {
+            // Give the money back to the department budget
+            if (expense.getStatus() == ExpenseStatus.APPROVED) {
+                addToSpent(expense.getDepartment(), expense.getAmount().negate());
+            }
+            expenseRepository.delete(expense);
+        });
     }
 
     // --- Read Operations ---
@@ -132,35 +141,40 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     // --- Approval Workflow ---
 
-    private Expense changeStatus(Long expenseId, Long reviewerId, ExpenseStatus newStatus) {
+    private Expense changeStatus(Long expenseId, ExpenseStatus newStatus) {
         return expenseRepository.findById(expenseId).map(expense -> {
             // Check if expense is already reviewed (optional but good)
             if (expense.getStatus() != ExpenseStatus.PENDING) {
                 throw new IllegalStateException("Expense has already been reviewed.");
             }
 
-            expense.setReviewedBy(userService.findUserById(reviewerId)
-                    .orElseThrow(() -> new EntityNotFoundException("Reviewer not found with ID: " + reviewerId)));
+            expense.setReviewedBy(userService.getCurrentAuthenticatedUser());
 
             expense.setStatus(newStatus);
             expense.setDateReviewed(LocalDate.now());
 
             if (newStatus == ExpenseStatus.APPROVED) {
+                addToSpent(expense.getDepartment(), expense.getAmount());
             }
 
             return expenseRepository.save(expense);
         }).orElseThrow(() -> new EntityNotFoundException("Expense not found with ID: " + expenseId));
     }
 
-    @Override
-    public Expense approveExpense(Long expenseId) {
-        User user= userService.getCurrentAuthenticatedUser();
-
-        return changeStatus(expenseId, user.getId(), ExpenseStatus.APPROVED);
+    private void addToSpent(Department department, BigDecimal amount) {
+        department.setSpentAmount(department.getSpentAmount().add(amount));
+        departmentRepository.save(department);
     }
 
     @Override
-    public Expense denyExpense(Long expenseId, Long reviewerId) {
-        return changeStatus(expenseId, reviewerId, ExpenseStatus.DENIED);
+    @Transactional
+    public Expense approveExpense(Long expenseId) {
+        return changeStatus(expenseId, ExpenseStatus.APPROVED);
+    }
+
+    @Override
+    @Transactional
+    public Expense denyExpense(Long expenseId) {
+        return changeStatus(expenseId, ExpenseStatus.DENIED);
     }
 }

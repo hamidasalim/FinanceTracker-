@@ -22,8 +22,7 @@ public class AuthController {
         try {
             User user = authService.register(
                     request.getUsername(),
-                    request.getPassword(),
-                    request.getRole()
+                    request.getPassword()
             );
             return ResponseEntity.ok(user);
         } catch (Exception e) {
