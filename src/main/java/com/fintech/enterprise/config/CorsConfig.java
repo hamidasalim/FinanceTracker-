@@ -17,8 +17,7 @@ public class CorsConfig {
 
         // allowed origins
         configuration.setAllowedOrigins(List.of(
-                "http://localhost:5173",                   // local dev
-                "https://financretrackfront.netlify.app"  // Netlify frontend
+                "http://localhost:5173" // FinTrack frontend
         ));
 
         // allowed methods

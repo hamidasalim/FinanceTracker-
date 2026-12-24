@@ -2,7 +2,7 @@
 
 A Spring Boot REST API for tracking company expenses by department, with JWT login and user roles.
 
-**[Live demo](https://financretrackfront.netlify.app)** · **[Frontend code](https://github.com/hamidasalim/FinanceTrackFront)**
+**[Frontend code](https://github.com/hamidasalim/FinanceTrackFront)**
 
 ![Expenses page](https://raw.githubusercontent.com/hamidasalim/FinanceTrackFront/main/docs/expenses.png)
 
