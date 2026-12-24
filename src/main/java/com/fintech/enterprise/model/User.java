@@ -2,6 +2,7 @@ package com.fintech.enterprise.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference; // <-- NEW IMPORT: Required to break the JSON serialization loop
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -22,6 +23,8 @@ public class User {
     @Column(unique = true, nullable = false)
     private String username;
 
+    // Accepted in requests, never sent in responses
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
     private String password;
 

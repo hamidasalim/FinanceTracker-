@@ -8,9 +8,11 @@ import com.fintech.enterprise.repository.ExpenseRepository;
 import com.fintech.enterprise.service.DepartmentService;
 import com.fintech.enterprise.service.UserService;
 import com.fintech.enterprise.service.dto.ExpenseRequestDTO;
+import com.fintech.enterprise.model.Role;
 import com.fintech.enterprise.model.User;
 import com.fintech.enterprise.model.Department;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -75,9 +77,25 @@ public class ExpenseServiceImpl implements ExpenseService {
         return expenseRepository.save(newExpense);
     }
 
+    // Employees may only change their own pending expenses
+    private void checkCanModify(Expense expense) {
+        User user = userService.getCurrentAuthenticatedUser();
+        if (user.getRole() != Role.EMPLOYEE) {
+            return;
+        }
+        if (!user.getId().equals(expense.getSubmittedBy().getId())) {
+            throw new AccessDeniedException("This expense belongs to another user");
+        }
+        if (expense.getStatus() != ExpenseStatus.PENDING) {
+            throw new AccessDeniedException("This expense has already been reviewed");
+        }
+    }
+
     @Override
-    public Expense updateExpense(Long id, Expense expenseDetails) {
+    @Transactional
+    public Expense updateExpense(Long id, ExpenseRequestDTO expenseDetails) {
         return expenseRepository.findById(id).map(existingExpense -> {
+            checkCanModify(existingExpense);
             // Only update if PENDING
             if (existingExpense.getStatus() != ExpenseStatus.PENDING) {
                 throw new IllegalStateException("Cannot update an expense that is not PENDING.");
@@ -97,6 +115,7 @@ public class ExpenseServiceImpl implements ExpenseService {
     @Transactional
     public void deleteExpense(Long id) {
         expenseRepository.findById(id).ifPresent(expense -> {
+            checkCanModify(expense);
             // Give the money back to the department budget
             if (expense.getStatus() == ExpenseStatus.APPROVED) {
                 addToSpent(expense.getDepartment(), expense.getAmount().negate());

@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Each test runs in a transaction that is rolled back, so no data is left behind. */
@@ -95,5 +96,51 @@ class ExpenseWorkflowTests {
         assertThat(expense.getStatus()).isEqualTo(ExpenseStatus.DENIED);
         assertThat(expense.getReviewedBy().getUsername()).isEqualTo("test-manager");
         assertSpent("0");
+    }
+
+    private static final String EDIT = "{\"title\":\"Dinner\",\"amount\":20,\"category\":\"MEALS\"}";
+
+    @Test
+    void employeeCannotTouchSomeoneElsesExpense() throws Exception {
+        users.save(new User(null, "test-other", "x", Role.EMPLOYEE));
+        String url = "/api/expenses/" + expense.getId();
+        var other = user("test-other").roles("EMPLOYEE");
+
+        mvc.perform(put(url).with(other).contentType(MediaType.APPLICATION_JSON).content(EDIT))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(url).with(other)).andExpect(status().isForbidden());
+        assertThat(expenses.findById(expense.getId()).orElseThrow().getTitle()).isEqualTo("Lunch");
+    }
+
+    @Test
+    void employeeCanEditAndDeleteOwnPendingExpense() throws Exception {
+        String url = "/api/expenses/" + expense.getId();
+        var owner = user("test-employee").roles("EMPLOYEE");
+
+        mvc.perform(put(url).with(owner).contentType(MediaType.APPLICATION_JSON).content(EDIT))
+                .andExpect(status().isOk());
+        mvc.perform(delete(url).with(owner)).andExpect(status().isNoContent());
+        assertThat(expenses.findById(expense.getId())).isEmpty();
+    }
+
+    @Test
+    void employeeCannotDeleteOwnApprovedExpense() throws Exception {
+        String url = "/api/expenses/" + expense.getId();
+        mvc.perform(patch(url + "/approve").with(user("test-manager").roles("MANAGER"))).andExpect(status().isOk());
+        mvc.perform(delete(url).with(user("test-employee").roles("EMPLOYEE"))).andExpect(status().isForbidden());
+        assertSpent("85.50");
+    }
+
+    @Test
+    void passwordIsNeverReturned() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"test-new\",\"password\":\"secret\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("test-new"))
+                .andExpect(jsonPath("$.password").doesNotExist());
+        mvc.perform(get("/api/users").with(user("test-admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].username").exists())
+                .andExpect(jsonPath("$[*].password").isEmpty());
     }
 }

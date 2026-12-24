@@ -6,6 +6,7 @@ import com.fintech.enterprise.service.ExpenseService;
 import com.fintech.enterprise.service.dto.ExpenseRequestDTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -35,10 +36,12 @@ public class ExpenseController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Expense> updateExpense(@PathVariable Long id, @RequestBody Expense expenseDetails) {
+    public ResponseEntity<Expense> updateExpense(@PathVariable Long id, @RequestBody ExpenseRequestDTO expenseDetails) {
         try {
             Expense updatedExpense = expenseService.updateExpense(id, expenseDetails);
             return ResponseEntity.ok(updatedExpense);
+        } catch (AccessDeniedException e) {
+            throw e; // becomes a 403 in GlobalExceptionHandler
         } catch (Exception e) {
             // Handle EntityNotFoundException or IllegalStateException
             return ResponseEntity.badRequest().build();

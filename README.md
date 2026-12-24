@@ -11,7 +11,7 @@ A Spring Boot REST API for tracking company expenses by department, with JWT log
 - Register and log in with JWT
 - Admin, manager and employee roles. New accounts are employees, and only an admin can change roles
 - Departments with budgets and members
-- Submit and edit expenses while they are pending
+- Employees submit expenses, and can edit or delete their own while they are pending
 - Admins and managers approve or deny them, and approved amounts count towards the department's budget
 - Filter expenses by user, department or category
 
@@ -52,7 +52,7 @@ The API runs at http://localhost:8080. An empty database is filled with three de
 | GET | `/api/departments/budget-overview` | Budget overview |
 | GET | `/api/expenses` | List expenses |
 | POST | `/api/expenses/submit` | Submit an expense |
-| PUT, DELETE | `/api/expenses/{id}` | Update or delete an expense |
+| PUT, DELETE | `/api/expenses/{id}` | Update or delete an expense (employees: only their own pending ones) |
 | PATCH | `/api/expenses/{id}/approve` | Approve an expense (admin or manager) |
 | PATCH | `/api/expenses/{id}/deny` | Deny an expense (admin or manager) |
 

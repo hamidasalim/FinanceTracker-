@@ -14,7 +14,7 @@ public interface ExpenseService {
 
     // --- Core CRUD ---
     Expense createExpense(ExpenseRequestDTO expenseDto);
-    Expense updateExpense(Long id, Expense expenseDetails);
+    Expense updateExpense(Long id, ExpenseRequestDTO expenseDetails);
     void deleteExpense(Long id);
 
     // --- Read Operations ---
