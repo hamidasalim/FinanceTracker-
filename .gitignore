@@ -58,10 +58,12 @@ tmp/
 # ---------------------------------------------------------------- #
 # Critical Security & Environment Files
 # ---------------------------------------------------------------- #
-# Prevents committing files that contain database credentials or API keys.
-# (If you are using profile-specific config, e.g., application-dev.yml)
-/src/main/resources/application*.properties
-/src/main/resources/application*.yml
+# application.properties holds no secrets: they come from environment variables.
+.env
+.env.*
+!.env.example
+/src/main/resources/application-*.properties
+/src/main/resources/application-*.yml
 secrets.txt
 
 # ---------------------------------------------------------------- #
